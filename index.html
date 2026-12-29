@@ -9,6 +9,7 @@ main{max-width:640px;margin:auto;padding:12px}
 input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 input,select{width:100%;margin:4px 0}button,a.b{background:var(--pri);color:#fff;cursor:pointer;margin:3px}a.b{display:inline-block;padding:6px 10px;border-radius:8px;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--bd);padding:4px}@media print{header,input,button,#msg{display:none!important}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -19,58 +20,75 @@ input,select{width:100%;margin:4px 0}button,a.b{background:var(--pri);color:#fff
 <script>
 /* Paste the config of a NEW Firebase project here (not the masjid one) */
 var CFG={apiKey:"AIzaSyAa-s0iSAcIcR4iqR_jQgIJlITwittNeLM",authDomain:"ghs-chungi.firebaseapp.com",projectId:"ghs-chungi",appId:"1:384724639155:web:b0907079b963b0427a3fc6"};
-const SUB=["English","Urdu","Maths","Science","Computer"];
+const OLD=["English","Urdu","Maths","Science","Computer"];
+let CF={school:"",subs:OLD.map(n=>({n,m:100})),pass:33},found=null;
 const W={en:{app:"School",other:"اردو",out:"Logout",mob:"Mobile number",pw:"Password (min 6)",login:"Login",name:"Student name",cls:"Class",roll:"Roll no.",int:"Interests (commas)",save:"Save",add:"Add / edit student",results:"Class results",ann:"Announce result",groups:"Interest groups",teacher:"Add teacher",tname:"Teacher name",csv:"Excel / CSV",edit:"Edit",del:"Delete",sure:"Delete this student?",pos:"Position",pass:"Pass",fail:"Fail",done:"Done",need:"Fill all fields correctly",none:"No result announced yet",noacc:"This account has no access."},
 ur:{app:"اسکول",other:"English",out:"باہر",mob:"موبائل نمبر",pw:"پاس ورڈ (کم از کم 6)",login:"داخل ہوں",name:"طالب علم کا نام",cls:"جماعت",roll:"رول نمبر",int:"دلچسپیاں (کامے سے الگ)",save:"محفوظ",add:"طالب علم شامل / ترمیم",results:"جماعت وار نتائج",ann:"نتیجہ کا اعلان",groups:"دلچسپی کے گروپ",teacher:"استاد شامل کریں",tname:"استاد کا نام",csv:"Excel / CSV",edit:"ترمیم",del:"حذف",sure:"اس طالب علم کو حذف کریں؟",pos:"پوزیشن",pass:"پاس",fail:"فیل",done:"ہو گیا",need:"سب خانے درست بھریں",none:"ابھی کوئی نتیجہ نہیں",noacc:"اس اکاؤنٹ کو رسائی نہیں۔"}};
+Object.assign(W.en,{tot:"Total",find:"See result",nf:"Result not found",subs:"Subjects and total marks (Name:Total, commas)",passp:"Pass percentage",school:"School name",settings:"Settings",print:"Print / PDF",miss:"Edit marks first for: "});
+Object.assign(W.ur,{tot:"کل",find:"نتیجہ دیکھیں",nf:"نتیجہ نہیں ملا",subs:"مضامین اور کل نمبر (نام:کل، کامے سے)",passp:"پاس فیصد",school:"اسکول کا نام",settings:"ترتیبات",print:"پرنٹ / PDF",miss:"پہلے ان کے نمبر درست کریں: "});
 let lang="en";try{lang=localStorage.getItem("lang")||"en"}catch(e){}
 const t=k=>W[lang][k],$=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const say=m=>$("msg").textContent=m,fail=e=>say(e.message);
 let auth,db,sec,me=null,S=[],R=[],stops=[],cls="",eid=null;
 const mail=m=>m.replace(/\D/g,"")+"@school.app";
-const pct=s=>Math.round(s.marks.reduce((a,b)=>a+b,0)/SUB.length*10)/10,ok=s=>s.marks.every(m=>m>=33);
+const subsOf=s=>s.subs||CF.subs;
+const marksOf=s=>subsOf(s).map((u,i)=>Array.isArray(s.marks)?(s.subs?s.marks[i]:s.marks[OLD.indexOf(u.n)]):s.marks[u.n]);
+const sum=a=>a.reduce((x,y)=>x+(y||0),0),max=s=>sum(subsOf(s).map(u=>u.m));
+const pct=s=>Math.round(sum(marksOf(s))/max(s)*1000)/10;
+const ok=s=>marksOf(s).every((x,i)=>x*100>=(s.passAt??CF.pass)*subsOf(s)[i].m);
+const full=s=>marksOf(s).every((x,i)=>x>=0&&x<=subsOf(s)[i].m);
+const key=(c,r)=>(c.trim()+"_"+r.trim()).toLowerCase().replace(/\//g,"-");
+const sheet=r=>card(`<b>${esc(CF.school||t("app"))}</b><br><b>${esc(r.name)}</b> (${esc(r.cls)}, ${t("roll")} ${esc(r.roll)})<table>${subsOf(r).map((u,i)=>`<tr><td>${esc(u.n)}<td>${marksOf(r)[i]??"-"} / ${u.m}`).join("")}</table><b>${t("tot")} ${sum(marksOf(r))} / ${max(r)} · ${pct(r)}% · ${t(ok(r)?"pass":"fail")} · ${t("pos")} ${r.pos}</b><br>${btn("print()",t("print"))}`);
+async function find(){const c=val("fc"),r=val("fr");if(!c||!r)return say(t("need"));try{const d=await db.collection("public").doc(key(c,r)).get();found=d.exists?d.data():null;say(found?"":t("nf"));render()}catch(e){fail(e)}}
+function saveC(){const subs=val("cs").split(/[,،]/).filter(x=>x.trim()).map(x=>{const[n,m]=x.split(":");return{n:n.trim(),m:Number(m)}}),p=Number(val("cp"));
+ if(!subs.length||subs.some(u=>!u.n||!(u.m>0))||new Set(subs.map(u=>u.n)).size<subs.length||!(p>=0&&p<=100))return say(t("need"));
+ db.collection("settings").doc("main").set({school:val("cn"),subs,pass:p}).then(()=>say(t("done"))).catch(fail)}
 const inp=(id,ph,x="")=>`<input id="${id}" placeholder="${esc(ph)}" ${x}>`;
 const card=h=>`<div class="card">${h}</div>`,btn=(f,l)=>`<button onclick="${f}">${l}</button>`;
 function wa(s){let p=s.phone.replace(/\D/g,"").replace(/^0/,"92");
  return `<a class="b" target="_blank" href="https://wa.me/${p}?text=${encodeURIComponent(`${s.name}, class ${s.cls}: ${pct(s)}% (${ok(s)?"Pass":"Fail"})`)}">WhatsApp</a>`}
 function toggle(){lang=lang==="en"?"ur":"en";try{localStorage.setItem("lang",lang)}catch(e){}render()}
 function render(){
- document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
+ document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=CF.school||t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
  const v=$("view");
- if(!auth||!auth.currentUser){v.innerHTML=card(inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));return}
+ const keep=[...v.querySelectorAll("input")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
+ if(!auth||!auth.currentUser){v.innerHTML=card(inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")))+card(inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"");put();return}
  if(!me){v.innerHTML="";return}
- if(me.role!=="staff"){v.innerHTML=R.map(r=>card(`<b>${esc(r.name)}</b> (${esc(r.cls)}, ${t("roll")} ${esc(r.roll)})<br>${SUB.map((u,i)=>u+": "+r.marks[i]).join("<br>")}<br><b>${pct(r)}% · ${t(ok(r)?"pass":"fail")} · ${t("pos")} ${r.pos}</b>`)).join("")||card(t("none"));return}
+ if(me.role!=="staff"){v.innerHTML=R.map(sheet).join("")||card(t("none"));return}
  const classes=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!classes.includes(cls))cls=classes[0]||"";
  const g={};S.forEach(s=>new Set(s.interests.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)).forEach(k=>(g[k]=g[k]||[]).push(s.name+" ("+s.cls+")")));
- const keep=[...v.querySelectorAll("input")].map(e=>[e.id,e.value]);
- v.innerHTML=card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+SUB.map((u,i)=>inp("m"+i,u+" /100",'type="number"')).join("")+btn("saveS()",t("save")))
+ v.innerHTML=card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
  +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+ranked().map(s=>`<hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}`).join(""))
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
- +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")));
- keep.forEach(([i,x])=>{if($(i))$(i).value=x});
+ +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
+ +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join(""));
+ put();
 }
 function ranked(){const l=S.filter(s=>s.cls===cls).sort((a,b)=>ok(b)-ok(a)||pct(b)-pct(a));let p=0;return l.map((s,i)=>{if(!i||pct(s)!==pct(l[i-1]))p=i+1;return{...s,pos:ok(s)?p:"-"}})}
 function login(){auth.signInWithEmailAndPassword(mail(val("u")),$("p").value).catch(fail)}
 async function mkUser(m,pw){const c=await sec.auth().createUserWithEmailAndPassword(mail(m),pw);await sec.auth().signOut();return c.user.uid}
 function clearForm(){eid=null;$("view").innerHTML="";render()}
 async function saveS(){try{
- const raw=SUB.map((u,i)=>val("m"+i)),r={name:val("name"),cls:val("cls"),roll:val("roll"),phone:val("phone").replace(/\D/g,""),interests:val("int"),marks:raw.map(Number)};
- if(!r.name||!r.cls||!r.roll||!r.phone||raw.includes("")||!r.marks.every(m=>m>=0&&m<=100))return say(t("need"));
+ const raw=CF.subs.map((u,i)=>val("m"+i)),r={name:val("name"),cls:val("cls"),roll:val("roll"),phone:val("phone").replace(/\D/g,""),interests:val("int"),marks:Object.fromEntries(CF.subs.map((u,i)=>[u.n,Number(raw[i])]))};
+ if(!r.name||!r.cls||!r.roll||!r.phone||raw.includes("")||!full(r)||S.some(o=>o.id!==eid&&key(o.cls,o.roll)===key(r.cls,r.roll)))return say(t("need"));
  const old=S.find(s=>s.id===eid),sib=S.find(s=>s.phone===r.phone);
  if(old)r.phone=old.phone,r.ownerUid=old.ownerUid;
  else if(sib)r.ownerUid=sib.ownerUid;
  else{if($("pw").value.length<6)return say(t("need"));r.ownerUid=await mkUser(r.phone,$("pw").value);await db.collection("users").doc(r.ownerUid).set({role:"parent"})}
  const ref=eid?db.collection("students").doc(eid):db.collection("students").doc();
- ref.set(r).catch(fail);say(t("done"));clearForm()}catch(e){fail(e)}}
-function editS(id){const s=S.find(x=>x.id===id);eid=id;["name","cls","roll","phone"].forEach(k=>$(k).value=s[k]);$("int").value=s.interests;s.marks.forEach((m,i)=>$("m"+i).value=m);scrollTo(0,0)}
-function delS(id){if(!confirm(t("sure")))return;const b=db.batch();b.delete(db.collection("students").doc(id));b.delete(db.collection("results").doc(id));b.commit().catch(fail)}
-function announce(){const b=db.batch();ranked().forEach(({id,phone,interests,...r})=>b.set(db.collection("results").doc(id),r));b.commit().then(()=>say(t("done"))).catch(fail)}
+ const b=db.batch();b.set(ref,r);if(old)b.delete(db.collection("results").doc(eid)),b.delete(db.collection("public").doc(key(old.cls,old.roll)));b.commit().catch(fail);say(t("done"));clearForm()}catch(e){fail(e)}}
+function editS(id){const s=S.find(x=>x.id===id);eid=id;["name","cls","roll","phone"].forEach(k=>$(k).value=s[k]);$("int").value=s.interests;marksOf(s).forEach((m,i)=>$("m"+i).value=m??"");scrollTo(0,0)}
+function delS(id){if(!confirm(t("sure")))return;const b=db.batch();b.delete(db.collection("students").doc(id));b.delete(db.collection("results").doc(id));const s=S.find(x=>x.id===id);b.delete(db.collection("public").doc(key(s.cls,s.roll)));b.commit().catch(fail)}
+function announce(){const l=ranked(),bad=l.filter(s=>!full(s));if(bad.length)return say(t("miss")+bad.map(s=>s.name).join(", "));
+ const b=db.batch();l.forEach(s=>{const r={name:s.name,cls:s.cls,roll:s.roll,pos:s.pos,subs:CF.subs,passAt:CF.pass,marks:marksOf(s)};b.set(db.collection("results").doc(s.id),{...r,ownerUid:s.ownerUid});b.set(db.collection("public").doc(key(s.cls,s.roll)),r)});b.commit().then(()=>say(t("done"))).catch(fail)}
 async function addT(){try{if(!val("tn")||!val("tp")||$("tw").value.length<6)return say(t("need"));const id=await mkUser(val("tp"),$("tw").value);await db.collection("users").doc(id).set({role:"staff",name:val("tn")});say(t("done"));clearForm()}catch(e){fail(e)}}
-function csv(){const rows=[["Position","Roll","Name",...SUB,"Percent"],...ranked().map(s=>[s.pos,s.roll,s.name,...s.marks,pct(s)])];
+function csv(){const rows=[["Position","Roll","Name",...CF.subs.map(u=>u.n),"Percent"],...ranked().map(s=>[s.pos,s.roll,s.name,...marksOf(s),pct(s)])];
  const q=x=>`"${String(x).replace(/^[=+@]/,"'$&").replace(/"/g,'""')}"`,a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="class-"+cls+".csv";a.click()}
 function listen(q,set){stops.push(q.onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));render()},fail))}
 try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});sec=firebase.initializeApp(CFG,"sec");
+ db.collection("settings").doc("main").onSnapshot(d=>{if(d.exists)CF=d.data();render()},()=>{});
  auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];say("");$("view").innerHTML="";render();if(!u)return;
   try{const d=await db.collection("users").doc(u.uid).get();if(!d.exists)return say(t("noacc"));me=d.data();
   if(me.role==="staff")listen(db.collection("students"),x=>S=x);else listen(db.collection("results").where("ownerUid","==",u.uid),x=>R=x);render()}catch(e){fail(e)}})
