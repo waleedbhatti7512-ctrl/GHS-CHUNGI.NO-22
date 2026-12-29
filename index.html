@@ -68,7 +68,7 @@ function render(){
  +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+ranked().map(s=>`<hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}`).join(""))
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
  +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
- +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join(""));
+ +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save")));
  put();
 }
 function ranked(){const l=S.filter(s=>s.cls===cls).sort((a,b)=>ok(b)-ok(a)||pct(b)-pct(a));let p=0;return l.map((s,i)=>{if(!i||pct(s)!==pct(l[i-1]))p=i+1;return{...s,pos:ok(s)?p:"-"}})}
