@@ -26,6 +26,12 @@ const W={en:{app:"School",other:"اردو",out:"Logout",mob:"Mobile number",pw:"
 ur:{app:"اسکول",other:"English",out:"باہر",mob:"موبائل نمبر",pw:"پاس ورڈ (کم از کم 6)",login:"داخل ہوں",name:"طالب علم کا نام",cls:"جماعت",roll:"رول نمبر",int:"دلچسپیاں (کامے سے الگ)",save:"محفوظ",add:"طالب علم شامل / ترمیم",results:"جماعت وار نتائج",ann:"نتیجہ کا اعلان",groups:"دلچسپی کے گروپ",teacher:"استاد شامل کریں",tname:"استاد کا نام",csv:"Excel / CSV",edit:"ترمیم",del:"حذف",sure:"اس طالب علم کو حذف کریں؟",pos:"پوزیشن",pass:"پاس",fail:"فیل",done:"ہو گیا",need:"سب خانے درست بھریں",none:"ابھی کوئی نتیجہ نہیں",noacc:"اس اکاؤنٹ کو رسائی نہیں۔"}};
 Object.assign(W.en,{tot:"Total",find:"See result",nf:"Result not found",subs:"Subjects and total marks (Name:Total, commas)",passp:"Pass percentage",school:"School name",settings:"Settings",print:"Print / PDF",miss:"Edit marks first for: "});
 Object.assign(W.ur,{tot:"کل",find:"نتیجہ دیکھیں",nf:"نتیجہ نہیں ملا",subs:"مضامین اور کل نمبر (نام:کل، کامے سے)",passp:"پاس فیصد",school:"اسکول کا نام",settings:"ترتیبات",print:"پرنٹ / PDF",miss:"پہلے ان کے نمبر درست کریں: "});
+Object.assign(W.en,{res:"Check result (no login needed)",lg:"Login for news and announcements",news:"News and announcements",post:"Post",nonews:"No announcements yet"});
+Object.assign(W.ur,{res:"نتیجہ دیکھیں (لاگ ان کے بغیر)",lg:"خبروں اور اعلانات کے لیے لاگ ان کریں",news:"خبریں اور اعلانات",post:"شائع کریں",nonews:"ابھی کوئی اعلان نہیں"});
+let N=[];
+const newsBox=()=>{const staff=me.role==="staff";return card(`<b>${t("news")}</b>`+(staff?inp("nw",t("news"))+btn("post()",t("post")):"")+([...N].sort((a,b)=>b.at-a.at).map(n=>`<hr><small>${new Date(n.at).toLocaleDateString("en-GB")}</small><br>${esc(n.text)}`+(staff?"<br>"+btn(`delN('${n.id}')`,t("del")):"")).join("")||`<p>${t("nonews")}</p>`))};
+function post(){const x=val("nw");if(!x)return say(t("need"));db.collection("news").add({text:x,at:Date.now()}).catch(fail);$("nw").value="";say(t("done"))}
+function delN(id){db.collection("news").doc(id).delete().catch(fail)}
 let lang="en";try{lang=localStorage.getItem("lang")||"en"}catch(e){}
 const t=k=>W[lang][k],$=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -53,12 +59,12 @@ function render(){
  document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=CF.school||t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
  const v=$("view");
  const keep=[...v.querySelectorAll("input")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
- if(!auth||!auth.currentUser){v.innerHTML=card(inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")))+card(inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"");put();return}
+ if(!auth||!auth.currentUser){v.innerHTML=card(`<b>${t("res")}</b>`+inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"")+card(`<b>${t("lg")}</b>`+inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));put();return}
  if(!me){v.innerHTML="";return}
- if(me.role!=="staff"){v.innerHTML=R.map(sheet).join("")||card(t("none"));return}
+ if(me.role!=="staff"){v.innerHTML=newsBox()+R.map(sheet).join("")||card(t("none"));return}
  const classes=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!classes.includes(cls))cls=classes[0]||"";
  const g={};S.forEach(s=>new Set(s.interests.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)).forEach(k=>(g[k]=g[k]||[]).push(s.name+" ("+s.cls+")")));
- v.innerHTML=card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
+ v.innerHTML=newsBox()+card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
  +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+ranked().map(s=>`<hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}`).join(""))
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
  +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
@@ -89,8 +95,9 @@ function csv(){const rows=[["Position","Roll","Name",...CF.subs.map(u=>u.n),"Per
 function listen(q,set){stops.push(q.onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));render()},fail))}
 try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});sec=firebase.initializeApp(CFG,"sec");
  db.collection("settings").doc("main").onSnapshot(d=>{if(d.exists)CF=d.data();render()},()=>{});
- auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];say("");$("view").innerHTML="";render();if(!u)return;
+ auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];N=[];say("");$("view").innerHTML="";render();if(!u)return;
   try{const d=await db.collection("users").doc(u.uid).get();if(!d.exists)return say(t("noacc"));me=d.data();
+  listen(db.collection("news"),x=>N=x);
   if(me.role==="staff")listen(db.collection("students"),x=>S=x);else listen(db.collection("results").where("ownerUid","==",u.uid),x=>R=x);render()}catch(e){fail(e)}})
 }catch(e){say("Firebase config error: "+e.message);render()}
 </script></body></html>
