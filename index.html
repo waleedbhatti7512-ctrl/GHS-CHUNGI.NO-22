@@ -35,7 +35,7 @@ function wa(s){let p=s.phone.replace(/\D/g,"").replace(/^0/,"92");
  return `<a class="b" target="_blank" href="https://wa.me/${p}?text=${encodeURIComponent(`${s.name}, class ${s.cls}: ${pct(s)}% (${ok(s)?"Pass":"Fail"})`)}">WhatsApp</a>`}
 function toggle(){lang=lang==="en"?"ur":"en";try{localStorage.setItem("lang",lang)}catch(e){}render()}
 function render(){
- document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!me;
+ document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
  const v=$("view");
  if(!auth||!auth.currentUser){v.innerHTML=card(inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));return}
  if(!me){v.innerHTML="";return}
