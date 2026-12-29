@@ -32,6 +32,10 @@ let N=[];
 const newsBox=()=>{const staff=me.role==="staff";return card(`<b>${t("news")}</b>`+(staff?inp("nw",t("news"))+btn("post()",t("post")):"")+([...N].sort((a,b)=>b.at-a.at).map(n=>`<hr><small>${new Date(n.at).toLocaleDateString("en-GB")}</small><br>${esc(n.text)}`+(staff?"<br>"+btn(`delN('${n.id}')`,t("del")):"")).join("")||`<p>${t("nonews")}</p>`))};
 function post(){const x=val("nw");if(!x)return say(t("need"));db.collection("news").add({text:x,at:Date.now()}).catch(fail);$("nw").value="";say(t("done"))}
 function delN(id){db.collection("news").doc(id).delete().catch(fail)}
+Object.assign(W.en,{chg:"Change my password",npw:"New password (min 6)",again:"Logout, login again, then change the password"});
+Object.assign(W.ur,{chg:"اپنا پاس ورڈ بدلیں",npw:"نیا پاس ورڈ (کم از کم 6)",again:"لاگ آؤٹ کر کے دوبارہ لاگ ان کریں، پھر پاس ورڈ بدلیں"});
+const pwBox=()=>card(inp("np",t("npw"),'type="password"')+btn("changePw()",t("chg")));
+async function changePw(){const x=$("np").value;if(x.length<6)return say(t("need"));try{await auth.currentUser.updatePassword(x);$("np").value="";say(t("done"))}catch(e){e.code==="auth/requires-recent-login"?say(t("again")):fail(e)}}
 let lang="en";try{lang=localStorage.getItem("lang")||"en"}catch(e){}
 const t=k=>W[lang][k],$=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -61,14 +65,14 @@ function render(){
  const keep=[...v.querySelectorAll("input")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
  if(!auth||!auth.currentUser){v.innerHTML=card(`<b>${t("res")}</b>`+inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"")+card(`<b>${t("lg")}</b>`+inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));put();return}
  if(!me){v.innerHTML="";return}
- if(me.role!=="staff"){v.innerHTML=newsBox()+R.map(sheet).join("")||card(t("none"));return}
+ if(me.role!=="staff"){v.innerHTML=newsBox()+(R.map(sheet).join("")||card(t("none")))+pwBox();put();return}
  const classes=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!classes.includes(cls))cls=classes[0]||"";
  const g={};S.forEach(s=>new Set(s.interests.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)).forEach(k=>(g[k]=g[k]||[]).push(s.name+" ("+s.cls+")")));
  v.innerHTML=newsBox()+card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
  +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+ranked().map(s=>`<hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}`).join(""))
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
  +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
- +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save")));
+ +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save")))+pwBox();
  put();
 }
 function ranked(){const l=S.filter(s=>s.cls===cls).sort((a,b)=>ok(b)-ok(a)||pct(b)-pct(a));let p=0;return l.map((s,i)=>{if(!i||pct(s)!==pct(l[i-1]))p=i+1;return{...s,pos:ok(s)?p:"-"}})}
