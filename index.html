@@ -160,7 +160,7 @@ function attBoxParent(){if(!A.length)return card(`<b>${t("att")}</b><p>${t("noAt
 function addHw(){const sub=val("hws"),due=val("hwd"),text=val("hwt");if(!cls||!sub||!text)return say(t("need"));
  db.collection("homework").add({cls,sub,due,text,at:Date.now()}).then(()=>{$("hws").value="";$("hwd").value="";$("hwt").value="";say(t("done"))}).catch(fail)}
 function delHw(id){db.collection("homework").doc(id).delete().catch(fail)}
-function hwBox(staff){const items=H.filter(x=>!staff?(R[0]&&x.cls===R[0].cls):x.cls===cls).sort((a,b)=>b.at-a.at);
+function hwBox(staff){const items=H.filter(x=>!staff?R.some(r=>r.cls===x.cls):x.cls===cls).sort((a,b)=>b.at-a.at);
  return card(`<b>${t("hw")}</b>`+(staff?inp("hws",t("hwSub"))+inp("hwd",t("hwDue"))+inp("hwt",t("hwText"))+btn("addHw()",t("addHw")):"")+
   (items.map(x=>`<hr><small>${esc(x.cls)} · ${esc(x.sub)} · ${esc(x.due||"")}</small><br>${esc(x.text)}`+(staff?"<br>"+btn(`delHw('${x.id}')`,t("del")):"")).join("")||`<p>${t("noHw")}</p>`))}
 
@@ -168,12 +168,12 @@ function hwBox(staff){const items=H.filter(x=>!staff?(R[0]&&x.cls===R[0].cls):x.
 function addTt(){const day=val("ttd"),period=val("ttp"),sub=val("tts");if(!cls||!day||!period||!sub)return say(t("need"));
  db.collection("timetable").add({cls,day,period,sub}).then(()=>{$("ttp").value="";$("tts").value="";say(t("done"))}).catch(fail)}
 function delTt(id){db.collection("timetable").doc(id).delete().catch(fail)}
-function ttBox(staff){const items=T.filter(x=>!staff?(R[0]&&x.cls===R[0].cls):x.cls===cls);
+function ttBox(staff){const items=T.filter(x=>!staff?R.some(r=>r.cls===x.cls):x.cls===cls);
  return card(`<b>${t("tt")}</b>`+(staff?inp("ttd",t("ttDay"))+inp("ttp",t("ttPeriod"))+inp("tts",t("ttSub"))+btn("addTt()",t("addTt")):"")+
   (items.length?`<table>${items.map(x=>`<tr><td>${esc(x.day)}<td>${esc(x.period)}<td>${esc(x.sub)}`+(staff?`<td><button onclick="delTt('${x.id}')">${t("del")}</button>`:"")).join("")}</table>`:`<p>${t("noTt")}</p>`))}
 
 /* Fee helpers */
-function saveFee(s){const amt=Number(val("fa_"+s.id)||0),month=val("fm_"+s.id)||new Date().toISOString().slice(0,7),status=$("fs_"+s.id).value;
+function saveFee(sid){const s=S.find(x=>x.id===sid);if(!s)return;const amt=Number(val("fa_"+s.id)||0),month=val("fm_"+s.id)||new Date().toISOString().slice(0,7),status=$("fs_"+s.id).value;
  if(!amt)return say(t("need"));const id=s.id+"_"+month.replace(/\W/g,"-");
  db.collection("fees").doc(id).set({studentId:s.id,ownerUid:s.ownerUid,name:s.name,cls:s.cls,phone:s.phone,month,amt,status,at:Date.now()}).then(()=>say(t("done"))).catch(fail)}
 function feeBoxStaff(){const list=S.filter(s=>s.cls===cls);
@@ -182,7 +182,7 @@ function feeBoxStaff(){const list=S.filter(s=>s.cls===cls);
    `<div class="row" style="width:100%"><input id="fm_${s.id}" placeholder="${t("feeMonth")}" value="${esc(rec?rec.month:"")}" style="flex:1">`+
    `<input id="fa_${s.id}" type="number" placeholder="${t("feeAmt")}" value="${esc(rec?rec.amt:"")}" style="flex:1">`+
    `<select id="fs_${s.id}" style="flex:1"><option value="paid" ${st==="paid"?"selected":""}>${t("paid")}</option><option value="pending" ${st==="pending"?"selected":""}>${t("pending")}</option><option value="overdue" ${st==="overdue"?"selected":""}>${t("overdue")}</option></select>`+
-   `<button onclick='saveFee(${JSON.stringify({id:s.id,ownerUid:s.ownerUid,name:s.name,cls:s.cls,phone:s.phone})})'>${t("save")}</button>`+
+   `<button onclick="saveFee('${s.id}')">${t("save")}</button>`+
    (st!=="paid"?waPhone(s.phone,`Fee reminder: ${s.name} (${s.cls}) has ${st} fee of PKR ${rec?rec.amt:""} for ${rec?rec.month:""}.`):"")+"</div></div>"}).join(""))}
 function feeBoxParent(){if(!F.length)return"";
  return card(`<b>${t("fees")}</b><table>${F.map(x=>`<tr><td>${esc(x.month)}<td>${esc(x.name)}<td>PKR ${esc(x.amt)}<td><span class="pill ${x.status==="paid"?"ok":x.status==="overdue"?"bad":"warn"}">${t(x.status)}</span>`).join("")}</table>`)}
