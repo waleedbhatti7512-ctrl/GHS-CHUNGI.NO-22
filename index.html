@@ -10,13 +10,31 @@ input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid 
 input,select,textarea{width:100%;margin:4px 0}textarea{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px}button,a.b{background:var(--pri);color:#fff;cursor:pointer;margin:3px}a.b{display:inline-block;padding:6px 10px;border-radius:8px;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
 table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--bd);padding:4px}@media print{header,input,button,#msg{display:none!important}}
+@media screen and (prefers-reduced-motion:no-preference){
+@keyframes up{from{opacity:0;transform:translateY(18px)}}@keyframes down{from{transform:translateY(-100%)}}
+header{animation:down .5s ease-out}
+.in .card{animation:up .45s ease-out backwards}.in .card:nth-child(2){animation-delay:.1s}.in .card:nth-child(3){animation-delay:.2s}.in .card:nth-child(n+4){animation-delay:.3s}
+button,a.b{transition:transform .15s,filter .15s}button:active,a.b:active{transform:scale(.94)}button:hover,a.b:hover{filter:brightness(1.12)}
+input,textarea,select{transition:box-shadow .2s}input:focus,textarea:focus,select:focus{outline:0;box-shadow:0 0 0 3px var(--pri)}
+#msg:not(:empty){animation:up .3s ease-out}
+}
+:root{--pri:#5b3fd6;--pri2:#c2378f;--bg:#f5f3fc;--bd:#e2ddf5}
+@media(prefers-color-scheme:dark){:root{--pri:#7257e8;--pri2:#c2378f;--bg:#12101c;--card:#1c1930;--bd:#302b4d}}
+header{background:linear-gradient(120deg,var(--pri),var(--pri2));flex-wrap:wrap;align-items:center}
+button,a.b{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:600;box-shadow:0 3px 8px #0003}
+header button{background:#ffffff2e;box-shadow:none;padding:6px 12px}
+button[onclick^="del"]{background:linear-gradient(120deg,#c62828,#e5533d)}a.b{background:#12803c}
+.card{border-radius:18px;border-top:4px solid var(--pri);box-shadow:0 4px 14px #0001}
+#menu{display:flex;flex-wrap:wrap;justify-content:center}
+#top{position:fixed;bottom:14px;right:14px}
+@media print{#menu,#top{display:none}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head><body>
-<header><b id="title"></b><span><button onclick="toggle()" id="lang"></button><button onclick="auth.signOut()" id="out"></button></span></header>
-<main><p id="msg" role="status"></p><div id="view"></div></main>
+<header><b id="title"></b><span><button onclick="share()" aria-label="Share app">🔗</button><button onclick="toggle()" id="lang"></button><button onclick="auth.signOut()" id="out"></button></span></header>
+<main><p id="msg" role="status"></p><div id="menu"></div><div id="view"></div></main><button id="top" onclick="scrollTo({top:0,behavior:'smooth'})" aria-label="Top">⬆</button>
 <script>
 /* Paste the config of a NEW Firebase project here (not the masjid one) */
 var CFG={apiKey:"AIzaSyAa-s0iSAcIcR4iqR_jQgIJlITwittNeLM",authDomain:"ghs-chungi.firebaseapp.com",projectId:"ghs-chungi",appId:"1:384724639155:web:b0907079b963b0427a3fc6"};
@@ -77,13 +95,22 @@ const sheet=r=>card(`<b>${esc(CF.school||t("app"))}</b><br><b>${esc(r.name)}</b>
 async function find(){const c=val("fc"),r=val("fr");if(!c||!r)return say(t("need"));try{const d=await db.collection("public").doc(key(c,r)).get();found=d.exists?d.data():null;say(found?"":t("nf"));render()}catch(e){fail(e)}}
 function saveC(){const subs=val("cs").split(/[,،]/).filter(x=>x.trim()).map(x=>{const[n,m]=x.split(":");return{n:n.trim(),m:Number(m)}}),p=Number(val("cp"));
  if(!subs.length||subs.some(u=>!u.n||!(u.m>0))||new Set(subs.map(u=>u.n)).size<subs.length||!(p>=0&&p<=100))return say(t("need"));
- db.collection("settings").doc("main").set({school:val("cn"),subs,pass:p}).then(()=>say(t("done"))).catch(fail)}
+ db.collection("settings").doc("main").set({school:val("cn"),subs,pass:p},{merge:true}).then(()=>say(t("done"))).catch(fail)}
 const inp=(id,ph,x="")=>`<input id="${id}" placeholder="${esc(ph)}" ${x}>`;
 const card=h=>`<div class="card">${h}</div>`,btn=(f,l)=>`<button onclick="${f}">${l}</button>`;
 function wa(s){let p=s.phone.replace(/\D/g,"").replace(/^0/,"92");
  return `<a class="b" target="_blank" href="https://wa.me/${p}?text=${encodeURIComponent(`${s.name}, class ${s.cls}: ${pct(s)}% (${ok(s)?"Pass":"Fail"})`)}">WhatsApp</a>`}
 function toggle(){lang=lang==="en"?"ur":"en";try{localStorage.setItem("lang",lang)}catch(e){}render()}
-function render(){
+const PAL=[["#5b3fd6","#c2378f"],["#0b63c5","#0a8f9c"],["#1f7a4d","#4f8a10"],["#b8430f","#c22f5b"]];
+function paint(){const r=document.documentElement.style,c=PAL[CF.color]||PAL[0];r.setProperty("--pri",c[0]);r.setProperty("--pri2",c[1])}
+const colors=()=>`<p>🎨 ${["Purple","Blue","Green","Orange"].map((n,i)=>`<button style="background:linear-gradient(120deg,${PAL[i]})" onclick="setColor(${i})">${(CF.color||0)===i?"✓ ":""}${n}</button>`).join(" ")}</p>`;
+function setColor(i){db.collection("settings").doc("main").set({color:i},{merge:true}).then(()=>say(t("done"))).catch(fail)}
+function share(){const url=location.href;if(navigator.share)navigator.share({title:document.title,url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>say(t("done")),()=>say(url))}
+function menu(){const m=$("menu");m.innerHTML="";if(!me||me.role!=="staff")return;[...$("view").children].forEach(c=>{const l=c.querySelector(":scope>b")||c.querySelector("button");if(!l)return;const b=document.createElement("button");b.textContent=l.textContent;b.onclick=()=>c.scrollIntoView({behavior:"smooth"});m.appendChild(b)})}
+let last="";
+function render(){paint();draw();menu();const k=(me?me.role:"out")+(found?found.cls+"_"+found.roll:""),v=$("view");
+ if(k!==last&&v.innerHTML){last=k;v.classList.add("in");setTimeout(()=>v.classList.remove("in"),900)}}
+function draw(){
  document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=CF.school||t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
  const v=$("view");
  const keep=[...v.querySelectorAll("input:not([type=file]),textarea")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
@@ -97,7 +124,7 @@ function render(){
  +card(`<b>${t("imp")}</b><p>${t("ih")}<br><small dir="ltr">${esc(cols().join(", "))}</small></p><input type="file" accept=".csv,.txt" onchange="readFile(this)"><textarea id="imp" rows="5"></textarea>${btn("importS()",t("go"))}${btn("template()",t("tpl"))}`)
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
  +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
- +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save")))+pwBox();
+ +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save"))+colors())+pwBox();
  put();filterQ();
 }
 function ranked(){const l=S.filter(s=>s.cls===cls).sort((a,b)=>ok(b)-ok(a)||pct(b)-pct(a));let p=0;return l.map((s,i)=>{if(!i||pct(s)!==pct(l[i-1]))p=i+1;return{...s,pos:ok(s)?p:"-"}})}
@@ -123,7 +150,7 @@ function csv(){const rows=[["Position","Roll","Name",...CF.subs.map(u=>u.n),"Per
  a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="class-"+cls+".csv";a.click()}
 function listen(q,set){stops.push(q.onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));render()},fail))}
 try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});sec=firebase.initializeApp(CFG,"sec");
- db.collection("settings").doc("main").onSnapshot(d=>{if(d.exists)CF=d.data();render()},()=>{});
+ db.collection("settings").doc("main").onSnapshot(d=>{if(d.exists)CF={...CF,...d.data()};render()},()=>{});
  auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];N=[];say("");$("view").innerHTML="";render();if(!u)return;
   try{const d=await db.collection("users").doc(u.uid).get();if(!d.exists)return say(t("noacc"));me=d.data();
   listen(db.collection("news"),x=>N=x);
