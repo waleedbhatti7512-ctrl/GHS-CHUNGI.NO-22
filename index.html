@@ -9,7 +9,7 @@ main{max-width:640px;margin:auto;padding:12px}
 input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 input,select,textarea{width:100%;margin:4px 0}textarea{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px}button,a.b{background:var(--pri);color:#fff;cursor:pointer;margin:3px}a.b{display:inline-block;padding:6px 10px;border-radius:8px;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
-table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--bd);padding:4px}@media print{header,input,button,#msg{display:none!important}}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--bd);padding:5px;text-align:start}@media print{header,input,button,#msg{display:none!important}}
 @media screen and (prefers-reduced-motion:no-preference){
 @keyframes up{from{opacity:0;transform:translateY(18px)}}@keyframes down{from{transform:translateY(-100%)}}
 header{animation:down .5s ease-out}
@@ -25,6 +25,9 @@ button,a.b{background:linear-gradient(120deg,var(--pri),var(--pri2));color:#fff;
 header button{background:#ffffff2e;box-shadow:none;padding:6px 12px}
 button[onclick^="del"]{background:linear-gradient(120deg,#c62828,#e5533d)}a.b{background:#12803c}
 .card{border-radius:18px;border-top:4px solid var(--pri);box-shadow:0 4px 14px #0001}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.82em;font-weight:600;background:#0001}
+.ok{background:#12803c22;color:#12803c}.bad{background:#c6282822;color:#c62828}.warn{background:#b86b0022;color:#b86b00}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #menu{display:flex;flex-wrap:wrap;justify-content:center}
 #top{position:fixed;bottom:14px;right:14px}
 @media print{#menu,#top{display:none}}
@@ -41,14 +44,31 @@ var CFG={apiKey:"AIzaSyAa-s0iSAcIcR4iqR_jQgIJlITwittNeLM",authDomain:"ghs-chungi
 const OLD=["English","Urdu","Maths","Science","Computer"];
 let CF={school:"",subs:OLD.map(n=>({n,m:100})),pass:33},found=null;
 const W={en:{app:"School",other:"اردو",out:"Logout",mob:"Mobile number",pw:"Password (min 6)",login:"Login",name:"Student name",cls:"Class",roll:"Roll no.",int:"Interests (commas)",save:"Save",add:"Add / edit student",results:"Class results",ann:"Announce result",groups:"Interest groups",teacher:"Add teacher",tname:"Teacher name",csv:"Excel / CSV",edit:"Edit",del:"Delete",sure:"Delete this student?",pos:"Position",pass:"Pass",fail:"Fail",done:"Done",need:"Fill all fields correctly",none:"No result announced yet",noacc:"This account has no access."},
-ur:{app:"اسکول",other:"English",out:"باہر",mob:"موبائل نمبر",pw:"پاس ورڈ (کم از کم 6)",login:"داخل ہوں",name:"طالب علم کا نام",cls:"جماعت",roll:"رول نمبر",int:"دلچسپیاں (کامے سے الگ)",save:"محفوظ",add:"طالب علم شامل / ترمیم",results:"جماعت وار نتائج",ann:"نتیجہ کا اعلان",groups:"دلچسپی کے گروپ",teacher:"استاد شامل کریں",tname:"استاد کا نام",csv:"Excel / CSV",edit:"ترمیم",del:"حذف",sure:"اس طالب علم کو حذف کریں؟",pos:"پوزیشن",pass:"پاس",fail:"فیل",done:"ہو گیا",need:"سب خانے درست بھریں",none:"ابھی کوئی نتیجہ نہیں",noacc:"اس اکاؤنٹ کو رسائی نہیں۔"}};
+ur:{app:"اسکول",other:"English",out:"باہر",mob:"موبائل نمبر",pw:"پاس ورڈ (کم از کم 6)",login:"داخل ہوں",name:"طالب علم کا نام",cls:"جماعت",roll:"رول نمبر",int:"دلچسپیاں (کامے سے الگ)",save:"محفوظ",add:"طالب علم شامل / ترمیم",results:"جماعت وار نتائج",ann:"نتیجہ کا اعلان",groups:"دلچسپی کے گروپ",teacher:"استاد شامل کریں",tname:"استاد کا نام",csv:"Excel / CSV",edit:"ترمیم",del:"حذف",sure:"اس طالب علم کو حذف کریں؟",pos:"پوزیشن",pass:"پاس",fail:"فیل",done:"ہو گیا",need:"سب خانے درست بھریں",none:"ابھی کوئی اعلان نہیں",noacc:"اس اکاؤنٹ کو رسائی نہیں۔"}};
 Object.assign(W.en,{tot:"Total",find:"See result",nf:"Result not found",subs:"Subjects and total marks (Name:Total, commas)",passp:"Pass percentage",school:"School name",settings:"Settings",print:"Print / PDF",miss:"Edit marks first for: "});
 Object.assign(W.ur,{tot:"کل",find:"نتیجہ دیکھیں",nf:"نتیجہ نہیں ملا",subs:"مضامین اور کل نمبر (نام:کل، کامے سے)",passp:"پاس فیصد",school:"اسکول کا نام",settings:"ترتیبات",print:"پرنٹ / PDF",miss:"پہلے ان کے نمبر درست کریں: "});
 Object.assign(W.en,{res:"Check result (no login needed)",lg:"Login for news and announcements",news:"News and announcements",post:"Post",nonews:"No announcements yet"});
 Object.assign(W.ur,{res:"نتیجہ دیکھیں (لاگ ان کے بغیر)",lg:"خبروں اور اعلانات کے لیے لاگ ان کریں",news:"خبریں اور اعلانات",post:"شائع کریں",nonews:"ابھی کوئی اعلان نہیں"});
-let N=[];
+
+/* Extra features dictionary */
+Object.assign(W.en,{
+ att:"Attendance",attDate:"Date",allP:"Mark all present",saveAtt:"Save attendance",P:"Present",A:"Absent",L:"Late",attRate:"Attendance",noAtt:"No attendance records yet",
+ hw:"Homework / Diary",hwSub:"Subject",hwDue:"Due date (e.g. Tomorrow)",hwText:"Homework details",addHw:"Post homework",noHw:"No homework posted",
+ tt:"Timetable",ttDay:"Day",ttPeriod:"Period / Time",ttSub:"Subject & Teacher",addTt:"Add slot",noTt:"No timetable set",
+ fees:"Fees & Challans",feeAmt:"Amount (PKR)",feeMonth:"Month (e.g. Dec 2026)",paid:"Paid",pending:"Pending",overdue:"Overdue",remind:"Remind",
+ grade:"Grade",gpa:"GPA",best:"Best",weak:"Needs work"
+});
+Object.assign(W.ur,{
+ att:"حاضری",attDate:"تاریخ",allP:"سب حاضر",saveAtt:"حاضری محفوظ کریں",P:"حاضر",A:"غیر حاضر",L:"تاخیر",attRate:"حاضری شرح",noAtt:"ابھی حاضری کا ریکارڈ نہیں",
+ hw:"ہوم ورک / ڈائری",hwSub:"مضمون",hwDue:"آخری تاریخ",hwText:"ہوم ورک کی تفصیل",addHw:"ہوم ورک شامل کریں",noHw:"کوئی ہوم ورک نہیں",
+ tt:"ٹائم ٹیبل",ttDay:"دن",ttPeriod:"پیریڈ / وقت",ttSub:"مضمون اور استاد",addTt:"سلاٹ شامل کریں",noTt:"ٹائم ٹیبل موجود نہیں",
+ fees:"فیس اور چالان",feeAmt:"رقم (PKR)",feeMonth:"مہینہ",paid:"ادا شدہ",pending:"باقی",overdue:"تاخیر شدہ",remind:"یاد دہانی",
+ grade:"گریڈ",gpa:"جی پی اے",best:"بہترین",weak:"بہتری درکار"
+});
+
+let N=[],A=[],H=[],T=[],F=[],attDate=new Date().toISOString().slice(0,10),draftAtt={};
 const newsBox=()=>{const staff=me.role==="staff";return card(`<b>${t("news")}</b>`+(staff?inp("nw",t("news"))+btn("post()",t("post")):"")+([...N].sort((a,b)=>b.at-a.at).map(n=>`<hr><small>${new Date(n.at).toLocaleDateString("en-GB")}</small><br>${esc(n.text)}`+(staff?"<br>"+btn(`delN('${n.id}')`,t("del")):"")).join("")||`<p>${t("nonews")}</p>`))};
-function post(){const x=val("nw");if(!x)return say(t("need"));db.collection("news").add({text:x,at:Date.now()}).catch(fail);$("nw").value="";say(t("done"))}
+async function post(){const x=val("nw");if(!x)return say(t("need"));try{await db.collection("news").add({text:x,at:Date.now()});$("nw").value="";say(t("done"))}catch(e){fail(e)}}
 function delN(id){db.collection("news").doc(id).delete().catch(fail)}
 Object.assign(W.en,{chg:"Change my password",npw:"New password (min 6)",again:"Logout, login again, then change the password"});
 Object.assign(W.ur,{chg:"اپنا پاس ورڈ بدلیں",npw:"نیا پاس ورڈ (کم از کم 6)",again:"لاگ آؤٹ کر کے دوبارہ لاگ ان کریں، پھر پاس ورڈ بدلیں"});
@@ -91,15 +111,21 @@ const pct=s=>Math.round(sum(marksOf(s))/max(s)*1000)/10;
 const ok=s=>marksOf(s).every((x,i)=>x*100>=(s.passAt??CF.pass)*subsOf(s)[i].m);
 const full=s=>marksOf(s).every((x,i)=>x>=0&&x<=subsOf(s)[i].m);
 const key=(c,r)=>(c.trim()+"_"+r.trim()).toLowerCase().replace(/\//g,"-");
-const sheet=r=>card(`<b>${esc(CF.school||t("app"))}</b><br><b>${esc(r.name)}</b> (${esc(r.cls)}, ${t("roll")} ${esc(r.roll)})<table>${subsOf(r).map((u,i)=>`<tr><td>${esc(u.n)}<td>${marksOf(r)[i]??"-"} / ${u.m}`).join("")}</table><b>${t("tot")} ${sum(marksOf(r))} / ${max(r)} · ${pct(r)}% · ${t(ok(r)?"pass":"fail")} · ${t("pos")} ${r.pos}</b><br>${btn("print()",t("print"))}`);
+function gradeOf(p){return p>=90?["A+",4.0]:p>=80?["A",4.0]:p>=70?["B",3.3]:p>=60?["C",2.5]:p>=50?["D",1.7]:p>=(CF.pass||33)?["E",1.0]:["F",0.0]}
+function highlights(r){const subs=subsOf(r),ms=marksOf(r);if(!subs.length)return"";
+ const rows=subs.map((u,i)=>({n:u.n,p:(ms[i]??0)/u.m})).sort((a,b)=>b.p-a.p);
+ return `<small>${t("best")}: <b>${esc(rows[0].n)}</b> · ${t("weak")}: <b>${esc(rows[rows.length-1].n)}</b></small><br>`}
+const sheet=r=>{const p=pct(r),[g,gpa]=gradeOf(p);
+ return card(`<b>${esc(CF.school||t("app"))}</b> <span class="pill ${ok(r)?"ok":"bad"}">${t("grade")} ${g} · ${t("gpa")} ${gpa.toFixed(1)}</span><br><b>${esc(r.name)}</b> (${esc(r.cls)}, ${t("roll")} ${esc(r.roll)})<table>${subsOf(r).map((u,i)=>`<tr><td>${esc(u.n)}<td>${marksOf(r)[i]??"-"} / ${u.m}`).join("")}</table>${highlights(r)}<b>${t("tot")} ${sum(marksOf(r))} / ${max(r)} · ${p}% · ${t(ok(r)?"pass":"fail")} · ${t("pos")} ${r.pos}</b><br>${btn("print()",t("print"))}`)};
 async function find(){const c=val("fc"),r=val("fr");if(!c||!r)return say(t("need"));try{const d=await db.collection("public").doc(key(c,r)).get();found=d.exists?d.data():null;say(found?"":t("nf"));render()}catch(e){fail(e)}}
 function saveC(){const subs=val("cs").split(/[,،]/).filter(x=>x.trim()).map(x=>{const[n,m]=x.split(":");return{n:n.trim(),m:Number(m)}}),p=Number(val("cp"));
  if(!subs.length||subs.some(u=>!u.n||!(u.m>0))||new Set(subs.map(u=>u.n)).size<subs.length||!(p>=0&&p<=100))return say(t("need"));
  db.collection("settings").doc("main").set({school:val("cn"),subs,pass:p},{merge:true}).then(()=>say(t("done"))).catch(fail)}
 const inp=(id,ph,x="")=>`<input id="${id}" placeholder="${esc(ph)}" ${x}>`;
 const card=h=>`<div class="card">${h}</div>`,btn=(f,l)=>`<button onclick="${f}">${l}</button>`;
-function wa(s){let p=s.phone.replace(/\D/g,"").replace(/^0/,"92");
- return `<a class="b" target="_blank" href="https://wa.me/${p}?text=${encodeURIComponent(`${s.name}, class ${s.cls}: ${pct(s)}% (${ok(s)?"Pass":"Fail"})`)}">WhatsApp</a>`}
+function waPhone(phone,text){let p=String(phone||"").replace(/\D/g,"").replace(/^0/,"92");
+ return `<a class="b" target="_blank" href="https://wa.me/${p}?text=${encodeURIComponent(text)}">WhatsApp</a>`}
+function wa(s){return waPhone(s.phone,`${s.name}, class ${s.cls}: ${pct(s)}% (${ok(s)?"Pass":"Fail"})`)}
 function toggle(){lang=lang==="en"?"ur":"en";try{localStorage.setItem("lang",lang)}catch(e){}render()}
 const PAL=[["#5b3fd6","#c2378f"],["#0b63c5","#0a8f9c"],["#1f7a4d","#4f8a10"],["#b8430f","#c22f5b"]];
 function paint(){const r=document.documentElement.style,c=PAL[CF.color]||PAL[0];r.setProperty("--pri",c[0]);r.setProperty("--pri2",c[1])}
@@ -107,6 +133,60 @@ const colors=()=>`<p>🎨 ${["Purple","Blue","Green","Orange"].map((n,i)=>`<butt
 function setColor(i){db.collection("settings").doc("main").set({color:i},{merge:true}).then(()=>say(t("done"))).catch(fail)}
 function share(){const url=location.href;if(navigator.share)navigator.share({title:document.title,url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>say(t("done")),()=>say(url))}
 function menu(){const m=$("menu");m.innerHTML="";if(!me||me.role!=="staff")return;[...$("view").children].forEach(c=>{const l=c.querySelector(":scope>b")||c.querySelector("button");if(!l)return;const b=document.createElement("button");b.textContent=l.textContent;b.onclick=()=>c.scrollIntoView({behavior:"smooth"});m.appendChild(b)})}
+
+/* Attendance helpers */
+function setAtt(sid,st){draftAtt[attDate+"_"+sid]=st;render()}
+function markAllPresent(){S.filter(s=>s.cls===cls).forEach(s=>draftAtt[attDate+"_"+s.id]="P");render()}
+async function saveAtt(){const list=S.filter(s=>s.cls===cls);if(!list.length||!attDate)return say(t("need"));
+ if(list.some(s=>!draftAtt[attDate+"_"+s.id]))return say(t("need"));
+ const b=db.batch();list.forEach(s=>{const st=draftAtt[attDate+"_"+s.id];const id=attDate+"_"+key(s.cls,s.roll);
+  b.set(db.collection("attendance").doc(id),{date:attDate,cls:s.cls,studentId:s.id,ownerUid:s.ownerUid,name:s.name,roll:s.roll,status:st})});
+ b.commit().then(()=>say(t("done"))).catch(fail)}
+function attBoxStaff(){const list=S.filter(s=>s.cls===cls);
+ list.forEach(s=>{const k=attDate+"_"+s.id;if(!draftAtt[k]){const rec=A.find(x=>x.date===attDate&&x.studentId===s.id);if(rec)draftAtt[k]=rec.status}});
+ return card(`<b>${t("att")} (${esc(cls||"-")})</b><input type="date" value="${esc(attDate)}" onchange="attDate=this.value;render()">`+
+  btn("markAllPresent()",t("allP"))+btn("saveAtt()",t("saveAtt"))+
+  list.map(s=>{const st=draftAtt[attDate+"_"+s.id]||"";
+   const alertLink=st==="A"?waPhone(s.phone,`Alert: ${s.name} (${s.cls}) was ABSENT on ${attDate}.`):"";
+   return `<div class="row"><hr style="width:100%"><span><b>${esc(s.name)}</b> (${esc(s.roll)})</span><span>`+
+    ["P","A","L"].map(x=>`<button onclick="setAtt('${s.id}','${x}')" style="${st===x?"":"opacity:.55"}">${t(x)}</button>`).join("")+
+    alertLink+`</span></div>`}).join(""))}
+function attBoxParent(){if(!A.length)return card(`<b>${t("att")}</b><p>${t("noAtt")}</p>`);
+ const pCount=A.filter(x=>x.status==="P").length,rate=Math.round(pCount/A.length*1000)/10;
+ return card(`<b>${t("att")}</b> <span class="pill ok">${t("attRate")}: ${rate}%</span>`+
+  `<table>${[...A].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).map(x=>`<tr><td>${esc(x.date)}<td>${esc(x.name)}<td><span class="pill ${x.status==="P"?"ok":x.status==="A"?"bad":"warn"}">${t(x.status)}</span>`).join("")}</table>`)}
+
+/* Homework helpers */
+function addHw(){const sub=val("hws"),due=val("hwd"),text=val("hwt");if(!cls||!sub||!text)return say(t("need"));
+ db.collection("homework").add({cls,sub,due,text,at:Date.now()}).then(()=>{$("hws").value="";$("hwd").value="";$("hwt").value="";say(t("done"))}).catch(fail)}
+function delHw(id){db.collection("homework").doc(id).delete().catch(fail)}
+function hwBox(staff){const items=H.filter(x=>!staff?(R[0]&&x.cls===R[0].cls):x.cls===cls).sort((a,b)=>b.at-a.at);
+ return card(`<b>${t("hw")}</b>`+(staff?inp("hws",t("hwSub"))+inp("hwd",t("hwDue"))+inp("hwt",t("hwText"))+btn("addHw()",t("addHw")):"")+
+  (items.map(x=>`<hr><small>${esc(x.cls)} · ${esc(x.sub)} · ${esc(x.due||"")}</small><br>${esc(x.text)}`+(staff?"<br>"+btn(`delHw('${x.id}')`,t("del")):"")).join("")||`<p>${t("noHw")}</p>`))}
+
+/* Timetable helpers */
+function addTt(){const day=val("ttd"),period=val("ttp"),sub=val("tts");if(!cls||!day||!period||!sub)return say(t("need"));
+ db.collection("timetable").add({cls,day,period,sub}).then(()=>{$("ttp").value="";$("tts").value="";say(t("done"))}).catch(fail)}
+function delTt(id){db.collection("timetable").doc(id).delete().catch(fail)}
+function ttBox(staff){const items=T.filter(x=>!staff?(R[0]&&x.cls===R[0].cls):x.cls===cls);
+ return card(`<b>${t("tt")}</b>`+(staff?inp("ttd",t("ttDay"))+inp("ttp",t("ttPeriod"))+inp("tts",t("ttSub"))+btn("addTt()",t("addTt")):"")+
+  (items.length?`<table>${items.map(x=>`<tr><td>${esc(x.day)}<td>${esc(x.period)}<td>${esc(x.sub)}`+(staff?`<td><button onclick="delTt('${x.id}')">${t("del")}</button>`:"")).join("")}</table>`:`<p>${t("noTt")}</p>`))}
+
+/* Fee helpers */
+function saveFee(s){const amt=Number(val("fa_"+s.id)||0),month=val("fm_"+s.id)||new Date().toISOString().slice(0,7),status=$("fs_"+s.id).value;
+ if(!amt)return say(t("need"));const id=s.id+"_"+month.replace(/\W/g,"-");
+ db.collection("fees").doc(id).set({studentId:s.id,ownerUid:s.ownerUid,name:s.name,cls:s.cls,phone:s.phone,month,amt,status,at:Date.now()}).then(()=>say(t("done"))).catch(fail)}
+function feeBoxStaff(){const list=S.filter(s=>s.cls===cls);
+ return card(`<b>${t("fees")} (${esc(cls||"-")})</b>`+list.map(s=>{const rec=F.find(x=>x.studentId===s.id);const st=rec?rec.status:"pending";
+  return `<div class="row"><hr style="width:100%"><b>${esc(s.name)}</b> <span class="pill ${st==="paid"?"ok":st==="overdue"?"bad":"warn"}">${t(st)}</span>`+
+   `<div class="row" style="width:100%"><input id="fm_${s.id}" placeholder="${t("feeMonth")}" value="${esc(rec?rec.month:"")}" style="flex:1">`+
+   `<input id="fa_${s.id}" type="number" placeholder="${t("feeAmt")}" value="${esc(rec?rec.amt:"")}" style="flex:1">`+
+   `<select id="fs_${s.id}" style="flex:1"><option value="paid" ${st==="paid"?"selected":""}>${t("paid")}</option><option value="pending" ${st==="pending"?"selected":""}>${t("pending")}</option><option value="overdue" ${st==="overdue"?"selected":""}>${t("overdue")}</option></select>`+
+   `<button onclick='saveFee(${JSON.stringify({id:s.id,ownerUid:s.ownerUid,name:s.name,cls:s.cls,phone:s.phone})})'>${t("save")}</button>`+
+   (st!=="paid"?waPhone(s.phone,`Fee reminder: ${s.name} (${s.cls}) has ${st} fee of PKR ${rec?rec.amt:""} for ${rec?rec.month:""}.`):"")+"</div></div>"}).join(""))}
+function feeBoxParent(){if(!F.length)return"";
+ return card(`<b>${t("fees")}</b><table>${F.map(x=>`<tr><td>${esc(x.month)}<td>${esc(x.name)}<td>PKR ${esc(x.amt)}<td><span class="pill ${x.status==="paid"?"ok":x.status==="overdue"?"bad":"warn"}">${t(x.status)}</span>`).join("")}</table>`)}
+
 let last="";
 function render(){paint();draw();menu();const k=(me?me.role:"out")+(found?found.cls+"_"+found.roll:""),v=$("view");
  if(k!==last&&v.innerHTML){last=k;v.classList.add("in");setTimeout(()=>v.classList.remove("in"),900)}}
@@ -116,14 +196,15 @@ function draw(){
  const keep=[...v.querySelectorAll("input:not([type=file]),textarea")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
  if(!auth||!auth.currentUser){v.innerHTML=card(`<b>${t("res")}</b>`+inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"")+card(`<b>${t("lg")}</b>`+inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));put();return}
  if(!me){v.innerHTML="";return}
- if(me.role!=="staff"){v.innerHTML=newsBox()+(R.map(sheet).join("")||card(t("none")))+pwBox();put();return}
+ if(me.role!=="staff"){v.innerHTML=newsBox()+(R.map(sheet).join("")||card(t("none")))+attBoxParent()+feeBoxParent()+hwBox(false)+ttBox(false)+pwBox();put();return}
  const classes=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!classes.includes(cls))cls=classes[0]||"";
  const g={};S.forEach(s=>new Set(s.interests.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)).forEach(k=>(g[k]=g[k]||[]).push(s.name+" ("+s.cls+")")));
- v.innerHTML=newsBox()+card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
- +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+summary()+inp("q",t("srch"),'oninput="filterQ()"')+ranked().map(s=>`<div class="st" data-q="${esc((s.name+" "+s.roll).toLowerCase())}"><hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}</div>`).join(""))
+ v.innerHTML=newsBox()+card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"),'type="password"')+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
+ +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+summary()+inp("q",t("srch"),'oninput="filterQ()"')+ranked().map(s=>`<div class="st" data-q="${esc((s.name+" "+s.roll).toLowerCase())}"><hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% <span class="pill ${ok(s)?"ok":"bad"}">${gradeOf(pct(s))[0]} · ${t(ok(s)?"pass":"fail")}</span><br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}</div>`).join(""))
+ +attBoxStaff()+feeBoxStaff()+hwBox(true)+ttBox(true)
  +card(`<b>${t("imp")}</b><p>${t("ih")}<br><small dir="ltr">${esc(cols().join(", "))}</small></p><input type="file" accept=".csv,.txt" onchange="readFile(this)"><textarea id="imp" rows="5"></textarea>${btn("importS()",t("go"))}${btn("template()",t("tpl"))}`)
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
- +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
+ +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"),'type="password"')+btn("addT()",t("teacher")))
  +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save"))+colors())+pwBox();
  put();filterQ();
 }
@@ -139,21 +220,23 @@ async function saveS(){try{
  else if(sib)r.ownerUid=sib.ownerUid;
  else{if($("pw").value.length<6)return say(t("need"));r.ownerUid=await mkUser(r.phone,$("pw").value);await db.collection("users").doc(r.ownerUid).set({role:"parent"})}
  const ref=eid?db.collection("students").doc(eid):db.collection("students").doc();
- const b=db.batch();b.set(ref,r);if(old)b.delete(db.collection("results").doc(eid)),b.delete(db.collection("public").doc(key(old.cls,old.roll)));b.commit().catch(fail);say(t("done"));clearForm()}catch(e){fail(e)}}
+ const b=db.batch();b.set(ref,r);if(old)b.delete(db.collection("results").doc(eid)),b.delete(db.collection("public").doc(key(old.cls,old.roll)));await b.commit();say(t("done"));clearForm()}catch(e){fail(e)}}
 function editS(id){const s=S.find(x=>x.id===id);eid=id;["name","cls","roll","phone"].forEach(k=>$(k).value=s[k]);$("int").value=s.interests;marksOf(s).forEach((m,i)=>$("m"+i).value=m??"");scrollTo(0,0)}
 function delS(id){if(!confirm(t("sure")))return;const b=db.batch();b.delete(db.collection("students").doc(id));b.delete(db.collection("results").doc(id));const s=S.find(x=>x.id===id);b.delete(db.collection("public").doc(key(s.cls,s.roll)));b.commit().catch(fail)}
 function announce(){const l=ranked(),bad=l.filter(s=>!full(s));if(bad.length)return say(t("miss")+bad.map(s=>s.name).join(", "));
  const b=db.batch();l.forEach(s=>{const r={name:s.name,cls:s.cls,roll:s.roll,pos:s.pos,subs:CF.subs,passAt:CF.pass,marks:marksOf(s)};b.set(db.collection("results").doc(s.id),{...r,ownerUid:s.ownerUid});b.set(db.collection("public").doc(key(s.cls,s.roll)),r)});b.commit().then(()=>say(t("done"))).catch(fail)}
 async function addT(){try{if(!val("tn")||!val("tp")||$("tw").value.length<6)return say(t("need"));const id=await mkUser(val("tp"),$("tw").value);await db.collection("users").doc(id).set({role:"staff",name:val("tn")});say(t("done"));clearForm()}catch(e){fail(e)}}
-function csv(){const rows=[["Position","Roll","Name",...CF.subs.map(u=>u.n),"Percent"],...ranked().map(s=>[s.pos,s.roll,s.name,...marksOf(s),pct(s)])];
+function csv(){const rows=[["Position","Roll","Name",...CF.subs.map(u=>u.n),"Percent","Grade"],...ranked().map(s=>[s.pos,s.roll,s.name,...marksOf(s),pct(s),gradeOf(pct(s))[0]])];
  const q=x=>`"${String(x).replace(/^[=+@]/,"'$&").replace(/"/g,'""')}"`,a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="class-"+cls+".csv";a.click()}
 function listen(q,set){stops.push(q.onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));render()},fail))}
 try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{});sec=firebase.initializeApp(CFG,"sec");
  db.collection("settings").doc("main").onSnapshot(d=>{if(d.exists)CF={...CF,...d.data()};render()},()=>{});
- auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];N=[];say("");$("view").innerHTML="";render();if(!u)return;
+ auth.onAuthStateChanged(async u=>{stops.forEach(f=>f());stops=[];me=null;S=[];R=[];N=[];A=[];H=[];T=[];F=[];draftAtt={};say("");$("view").innerHTML="";render();if(!u)return;
   try{const d=await db.collection("users").doc(u.uid).get();if(!d.exists)return say(t("noacc"));me=d.data();
-  listen(db.collection("news"),x=>N=x);
-  if(me.role==="staff")listen(db.collection("students"),x=>S=x);else listen(db.collection("results").where("ownerUid","==",u.uid),x=>R=x);render()}catch(e){fail(e)}})
+  listen(db.collection("news"),x=>N=x);listen(db.collection("homework"),x=>H=x);listen(db.collection("timetable"),x=>T=x);
+  if(me.role==="staff"){listen(db.collection("students"),x=>S=x);listen(db.collection("attendance"),x=>A=x);listen(db.collection("fees"),x=>F=x)}
+  else{listen(db.collection("results").where("ownerUid","==",u.uid),x=>R=x);listen(db.collection("attendance").where("ownerUid","==",u.uid),x=>A=x);listen(db.collection("fees").where("ownerUid","==",u.uid),x=>F=x)}
+  render()}catch(e){fail(e)}})
 }catch(e){say("Firebase config error: "+e.message);render()}
 </script></body></html>
