@@ -7,7 +7,7 @@
 header{background:var(--pri);color:#fff;padding:12px;display:flex;gap:8px;justify-content:space-between}
 main{max-width:640px;margin:auto;padding:12px}
 input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
-input,select{width:100%;margin:4px 0}button,a.b{background:var(--pri);color:#fff;cursor:pointer;margin:3px}a.b{display:inline-block;padding:6px 10px;border-radius:8px;text-decoration:none}
+input,select,textarea{width:100%;margin:4px 0}textarea{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px}button,a.b{background:var(--pri);color:#fff;cursor:pointer;margin:3px}a.b{display:inline-block;padding:6px 10px;border-radius:8px;text-decoration:none}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
 table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--bd);padding:4px}@media print{header,input,button,#msg{display:none!important}}
 </style>
@@ -36,6 +36,30 @@ Object.assign(W.en,{chg:"Change my password",npw:"New password (min 6)",again:"L
 Object.assign(W.ur,{chg:"اپنا پاس ورڈ بدلیں",npw:"نیا پاس ورڈ (کم از کم 6)",again:"لاگ آؤٹ کر کے دوبارہ لاگ ان کریں، پھر پاس ورڈ بدلیں"});
 const pwBox=()=>card(inp("np",t("npw"),'type="password"')+btn("changePw()",t("chg")));
 async function changePw(){const x=$("np").value;if(x.length<6)return say(t("need"));try{await auth.currentUser.updatePassword(x);$("np").value="";say(t("done"))}catch(e){e.code==="auth/requires-recent-login"?say(t("again")):fail(e)}}
+Object.assign(W.en,{imp:"Import students",ih:"Copy cells from Excel and paste here, or choose a CSV file. Columns in this order:",go:"Import",tpl:"Download template",srch:"Search name or roll no.",st:"Students",av:"Class average",row:"Row",bad:"check the values",wait:"Importing, please wait…"});
+Object.assign(W.ur,{imp:"طلبہ کی فہرست شامل کریں",ih:"ایکسل سے خانے کاپی کر کے یہاں پیسٹ کریں، یا CSV فائل چنیں۔ کالم اس ترتیب میں:",go:"شامل کریں",tpl:"نمونہ ڈاؤن لوڈ کریں",srch:"نام یا رول نمبر تلاش کریں",st:"طلبہ",av:"جماعت کی اوسط",row:"قطار",bad:"خانے چیک کریں",wait:"انتظار کریں…"});
+const cols=()=>["Name","Class","Roll","Mobile","Password","Interests",...CF.subs.map(u=>u.n)];
+function table(x){const d=x.includes("\t")?"\t":",",out=[];let row=[],f="",q=false;x=x.replace(/^\ufeff/,"")+"\n";
+ for(let i=0;i<x.length;i++){const c=x[i];if(q){if(c!=='"')f+=c;else if(x[i+1]==='"')f+=c,i++;else q=false}else if(c==='"'&&!f)q=true;else if(c===d)row.push(f.trim()),f="";else if(c==="\n"){row.push(f.trim());f="";if(row.some(v=>v))out.push(row);row=[]}else f+=c}return out}
+let busy=false;
+async function importS(){if(busy)return;const rows=table($("imp").value);if(rows[0]&&rows[0][0].toLowerCase()==="name")rows.shift();if(!rows.length)return say(t("need"));
+ busy=true;const uids={},seen={},errs=[];let n=0;S.forEach(s=>{uids[s.phone]=s.ownerUid;seen[key(s.cls,s.roll)]=s});say(t("wait"));
+ for(let i=0;i<rows.length;i++){const[name,c,roll,mobile="",pw="",int="",...m]=rows[i];try{
+  let phone=mobile.replace(/\D/g,"");if(/^3\d{9}$/.test(phone))phone="0"+phone;
+  const r={name,cls:c,roll,phone,interests:int,marks:Object.fromEntries(CF.subs.map((u,j)=>[u.n,Number(m[j])]))};
+  if(!name||!c||!roll||CF.subs.some((u,j)=>!m[j])||!full(r))throw Error(t("bad"));
+  const k=key(c,roll),old=seen[k];
+  if(old)r.phone=old.phone,r.ownerUid=old.ownerUid;
+  else{if(!phone)throw Error(t("bad"));if(!uids[phone]){if(pw.length<6)throw Error(t("pw"));const id=await mkUser(phone,pw);await db.collection("users").doc(id).set({role:"parent"});uids[phone]=id}r.ownerUid=uids[phone]}
+  const ref=old?db.collection("students").doc(old.id):db.collection("students").doc(),b=db.batch();b.set(ref,r);
+  if(old)b.delete(db.collection("results").doc(old.id)),b.delete(db.collection("public").doc(k));
+  await b.commit();seen[k]={...r,id:ref.id};n++;say(t("wait")+" "+n+"/"+rows.length)
+ }catch(e){errs.push(t("row")+" "+(i+1)+": "+e.message);if(e.code==="auth/too-many-requests")break}}
+ busy=false;$("imp").value="";say(t("done")+": "+n+"/"+rows.length+(errs.length?" | "+errs.join(" | "):""))}
+function readFile(e){const f=e.files[0];if(!f)return;const r=new FileReader();r.onload=()=>$("imp").value=r.result;r.readAsText(f)}
+function template(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+cols().join(",")],{type:"text/csv"}));a.download="students-template.csv";a.click()}
+function filterQ(){const q=val("q").toLowerCase();$("view").querySelectorAll(".st").forEach(e=>e.hidden=!e.dataset.q.includes(q))}
+const summary=()=>{const l=ranked();return `<p>${t("st")}: ${S.length} · ${esc(cls)}: ${l.filter(ok).length}/${l.length} ${t("pass")} · ${t("av")}: ${l.length?Math.round(sum(l.map(pct))/l.length*10)/10:0}%</p>`};
 let lang="en";try{lang=localStorage.getItem("lang")||"en"}catch(e){}
 const t=k=>W[lang][k],$=i=>document.getElementById(i),val=i=>$(i).value.trim();
 const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -62,18 +86,19 @@ function toggle(){lang=lang==="en"?"ur":"en";try{localStorage.setItem("lang",lan
 function render(){
  document.documentElement.dir=lang==="ur"?"rtl":"ltr";$("title").textContent=CF.school||t("app");$("lang").textContent=t("other");$("out").textContent=t("out");$("out").hidden=!(auth&&auth.currentUser);
  const v=$("view");
- const keep=[...v.querySelectorAll("input")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
+ const keep=[...v.querySelectorAll("input:not([type=file]),textarea")].filter(e=>e.value!==e.defaultValue).map(e=>[e.id,e.value]),put=()=>keep.forEach(([i,x])=>{if($(i))$(i).value=x});
  if(!auth||!auth.currentUser){v.innerHTML=card(`<b>${t("res")}</b>`+inp("fc",t("cls"))+inp("fr",t("roll"))+btn("find()",t("find")))+(found?sheet(found):"")+card(`<b>${t("lg")}</b>`+inp("u",t("mob"),'inputmode="tel"')+inp("p",t("pw"),'type="password"')+btn("login()",t("login")));put();return}
  if(!me){v.innerHTML="";return}
  if(me.role!=="staff"){v.innerHTML=newsBox()+(R.map(sheet).join("")||card(t("none")))+pwBox();put();return}
  const classes=[...new Set(S.map(s=>s.cls))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!classes.includes(cls))cls=classes[0]||"";
  const g={};S.forEach(s=>new Set(s.interests.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)).forEach(k=>(g[k]=g[k]||[]).push(s.name+" ("+s.cls+")")));
  v.innerHTML=newsBox()+card(`<b>${t("add")}</b>`+["name","cls","roll"].map(k=>inp(k,t(k))).join("")+inp("phone",t("mob"),'inputmode="tel"')+inp("pw",t("pw"))+inp("int",t("int"))+CF.subs.map((u,i)=>inp("m"+i,u.n+" /"+u.m,'type="number"')).join("")+btn("saveS()",t("save")))
- +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+ranked().map(s=>`<hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}`).join(""))
+ +card(`<b>${t("results")}</b><select onchange="cls=this.value;render()">${classes.map(c=>`<option ${c===cls?"selected":""}>${esc(c)}</option>`).join("")}</select>${btn("announce()",t("ann"))}${btn("csv()",t("csv"))}`+summary()+inp("q",t("srch"),'oninput="filterQ()"')+ranked().map(s=>`<div class="st" data-q="${esc((s.name+" "+s.roll).toLowerCase())}"><hr>${s.pos}. <b>${esc(s.name)}</b> ${pct(s)}% ${t(ok(s)?"pass":"fail")}<br>${btn(`editS('${s.id}')`,t("edit"))}${btn(`delS('${s.id}')`,t("del"))}${wa(s)}</div>`).join(""))
+ +card(`<b>${t("imp")}</b><p>${t("ih")}<br><small dir="ltr">${esc(cols().join(", "))}</small></p><input type="file" accept=".csv,.txt" onchange="readFile(this)"><textarea id="imp" rows="5"></textarea>${btn("importS()",t("go"))}${btn("template()",t("tpl"))}`)
  +card(`<b>${t("groups")}</b>`+Object.keys(g).sort().map(k=>`<p><b>${esc(k)}</b> (${g[k].length}): ${g[k].map(esc).join(", ")}</p>`).join(""))
  +card(inp("tn",t("tname"))+inp("tp",t("mob"))+inp("tw",t("pw"))+btn("addT()",t("teacher")))
  +card(`<b>${t("settings")}</b>`+[["cn","school",CF.school],["cs","subs",CF.subs.map(u=>u.n+":"+u.m).join(", ")],["cp","passp",CF.pass]].map(([i,k,x])=>`<label>${t(k)}${inp(i,"",`value="${esc(x)}"`)}</label>`).join("")+btn("saveC()",t("save")))+pwBox();
- put();
+ put();filterQ();
 }
 function ranked(){const l=S.filter(s=>s.cls===cls).sort((a,b)=>ok(b)-ok(a)||pct(b)-pct(a));let p=0;return l.map((s,i)=>{if(!i||pct(s)!==pct(l[i-1]))p=i+1;return{...s,pos:ok(s)?p:"-"}})}
 function login(){auth.signInWithEmailAndPassword(mail(val("u")),$("p").value).catch(fail)}
